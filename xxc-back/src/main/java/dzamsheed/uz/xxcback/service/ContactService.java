@@ -2,84 +2,79 @@ package dzamsheed.uz.xxcback.service;
 
 import dzamsheed.uz.xxcback.domain.entity.Contact;
 import dzamsheed.uz.xxcback.domain.entity.ContactAttachment;
-import dzamsheed.uz.xxcback.domain.enums.ContactStatus;
 import dzamsheed.uz.xxcback.dto.request.ContactRequest;
-import dzamsheed.uz.xxcback.dto.request.ContactStatusRequest;
-import dzamsheed.uz.xxcback.dto.response.ContactResponse;
-import dzamsheed.uz.xxcback.dto.response.PageResponse;
-import dzamsheed.uz.xxcback.exception.NotFoundException;
 import dzamsheed.uz.xxcback.repository.ContactRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@Slf4j
 public class ContactService {
 
     private final ContactRepository contactRepository;
-    private final CloudinaryService cloudinaryService;
+    private final MediaStorage media;
 
+    @Value("${app.contact.max-files:5}")
+    private int maxFiles;
+
+    /**
+     * Saytdan kelgan murojaatni saqlaydi. Fayllar turi va soni tekshiriladi;
+     * honeypot to'ldirilgan bo'lsa (spam-bot) hech narsa saqlanmaydi.
+     */
     @Transactional
-    public ContactResponse submit(ContactRequest request, List<MultipartFile> files) {
+    public void submit(ContactRequest request, List<MultipartFile> files) {
+        if (request.website() != null && !request.website().isBlank()) {
+            log.info("Honeypot ishladi — murojaat saqlanmadi");
+            return;
+        }
+
+        List<MultipartFile> nonEmpty = files == null ? List.of()
+                : files.stream().filter(f -> f != null && !f.isEmpty()).toList();
+        if (nonEmpty.size() > maxFiles) {
+            throw new IllegalArgumentException("Ko'pi bilan " + maxFiles + " ta fayl yuborish mumkin");
+        }
+        nonEmpty.forEach(ContactService::assertAllowedType);
+
         Contact contact = Contact.builder()
-                .name(request.name())
-                .phone(request.phone())
-                .email(request.email())
+                .name(request.name().trim())
+                .phone(request.phone().trim())
+                .email(request.email() == null || request.email().isBlank() ? null : request.email().trim())
                 .type(request.type())
                 .message(request.message())
                 .build();
 
-        if (files != null) {
-            for (MultipartFile file : files) {
-                if (!file.isEmpty()) {
-                    CloudinaryService.UploadResult result = cloudinaryService.upload(file, "contacts");
-                    ContactAttachment attachment = ContactAttachment.builder()
-                            .contact(contact)
-                            .url(result.url())
-                            .cloudinaryId(result.publicId())
-                            .build();
-                    contact.getAttachments().add(attachment);
-                }
-            }
+        for (MultipartFile file : nonEmpty) {
+            contact.getAttachments().add(ContactAttachment.builder()
+                    .contact(contact)
+                    .url(save(file))
+                    .build());
         }
 
-        return ContactResponse.from(contactRepository.save(contact));
+        contactRepository.save(contact);
     }
 
-    public PageResponse<ContactResponse> findAll(ContactStatus status, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size);
-        Page<Contact> result = status != null
-                ? contactRepository.findByStatusOrderByCreatedAtDesc(status, pageable)
-                : contactRepository.findAllByOrderByCreatedAtDesc(pageable);
-        return PageResponse.from(result.map(ContactResponse::from));
+    private String save(MultipartFile file) {
+        try {
+            return media.saveAttachment(file.getBytes(), file.getContentType());
+        } catch (IOException e) {
+            throw new UncheckedIOException("Faylni o'qib bo'lmadi", e);
+        }
     }
 
-    public ContactResponse findById(UUID id) {
-        return ContactResponse.from(getOrThrow(id));
-    }
-
-    @Transactional
-    public ContactResponse updateStatus(UUID id, ContactStatusRequest request) {
-        Contact contact = getOrThrow(id);
-        contact.setStatus(request.status());
-        return ContactResponse.from(contactRepository.save(contact));
-    }
-
-    public long countNew() {
-        return contactRepository.countByStatus(ContactStatus.NEW);
-    }
-
-    private Contact getOrThrow(UUID id) {
-        return contactRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Contact not found: " + id));
+    private static void assertAllowedType(MultipartFile file) {
+        String type = file.getContentType();
+        if (type == null || !(type.startsWith("image/") || type.equals("application/pdf"))) {
+            throw new IllegalArgumentException("Faqat rasm yoki PDF fayl yuborish mumkin");
+        }
     }
 }

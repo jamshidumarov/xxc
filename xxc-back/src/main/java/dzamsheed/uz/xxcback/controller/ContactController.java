@@ -1,11 +1,10 @@
 package dzamsheed.uz.xxcback.controller;
 
-import dzamsheed.uz.xxcback.domain.enums.ContactStatus;
 import dzamsheed.uz.xxcback.dto.request.ContactRequest;
-import dzamsheed.uz.xxcback.dto.request.ContactStatusRequest;
-import dzamsheed.uz.xxcback.dto.response.ContactResponse;
-import dzamsheed.uz.xxcback.dto.response.PageResponse;
+import dzamsheed.uz.xxcback.exception.TooManyRequestsException;
+import dzamsheed.uz.xxcback.service.ContactRateLimiter;
 import dzamsheed.uz.xxcback.service.ContactService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,7 +14,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
-import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/contacts")
@@ -23,32 +21,19 @@ import java.util.UUID;
 public class ContactController {
 
     private final ContactService contactService;
+    private final ContactRateLimiter rateLimiter;
 
-    @PostMapping(consumes = {MediaType.MULTIPART_FORM_DATA_VALUE, MediaType.APPLICATION_JSON_VALUE})
-    public ResponseEntity<ContactResponse> submit(
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<Void> submit(
             @Valid @RequestPart("data") ContactRequest request,
-            @RequestPart(value = "files", required = false) List<MultipartFile> files
+            @RequestPart(value = "files", required = false) List<MultipartFile> files,
+            HttpServletRequest httpRequest
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(contactService.submit(request, files));
-    }
-
-    @GetMapping
-    public ResponseEntity<PageResponse<ContactResponse>> getAll(
-            @RequestParam(required = false) ContactStatus status,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
-    ) {
-        return ResponseEntity.ok(contactService.findAll(status, page, size));
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<ContactResponse> getById(@PathVariable UUID id) {
-        return ResponseEntity.ok(contactService.findById(id));
-    }
-
-    @PatchMapping("/{id}/status")
-    public ResponseEntity<ContactResponse> updateStatus(@PathVariable UUID id,
-                                                         @Valid @RequestBody ContactStatusRequest request) {
-        return ResponseEntity.ok(contactService.updateStatus(id, request));
+        // IP — nginx orqali kelganda server.forward-headers-strategy=native tufayli haqiqiy mijoz IP'si
+        if (!rateLimiter.tryAcquire(httpRequest.getRemoteAddr())) {
+            throw new TooManyRequestsException("Juda ko'p murojaat. Birozdan keyin qayta urinib ko'ring.");
+        }
+        contactService.submit(request, files);
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 }

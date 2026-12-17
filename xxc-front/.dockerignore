@@ -1,0 +1,7 @@
+node_modules
+dist
+.env
+.env.*
+.DS_Store
+# Asl suratlar va katalog PDF: build'da ishlatilmaydi
+src/assets/resources

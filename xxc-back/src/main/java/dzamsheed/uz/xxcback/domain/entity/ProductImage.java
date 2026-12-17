@@ -27,9 +27,6 @@ public class ProductImage {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String url;
 
-    @Column(name = "cloudinary_id")
-    private String cloudinaryId;
-
     @Column(name = "is_primary", nullable = false)
     @Builder.Default
     private Boolean isPrimary = false;

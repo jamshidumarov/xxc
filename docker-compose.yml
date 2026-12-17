@@ -1,0 +1,88 @@
+# Production stek: PostgreSQL + backend (API va Telegram bot) + sayt. Serverda /opt/xxc da turadi.
+# Sirlar yonidagi .env dan olinadi (.env.example ga qarang), u gitga qo'shilmaydi.
+#
+# Server qalam-ai bilan umumiy: 80/443 portlar va HTTPS qalam-ai stekidagi Caddy'da.
+# U "edge" tarmog'i orqali shu yerdagi web konteyneriga (xxc-web:8000) ulanadi.
+
+name: xxc
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: xxc
+      POSTGRES_USER: xxc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env da POSTGRES_PASSWORD yo'q}
+      TZ: Asia/Tashkent
+    command: postgres -c shared_buffers=64MB -c effective_cache_size=192MB -c max_connections=30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Faqat serverning o'zidan: Docker ochgan port ufw'ni chetlab o'tadi, 0.0.0.0 qilmang.
+    # 5432 qalam-ai bazasida band.
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xxc -d xxc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 256m
+    # Server band bo'lganda qalam-ai (standart 1024) oldin protsessor oladi; bo'sh paytda cheklov yo'q
+    cpu_shares: 256
+    logging: *logging
+
+  backend:
+    # deploy.sh GHCR'dan olingan image'ni :current deb belgilaydi; serverda build qilinmaydi.
+    # `build` faqat lokal ishga tushirish uchun.
+    build: ./xxc-back
+    image: xxc-backend:current
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/xxc
+      DB_USERNAME: xxc
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 5
+      BOT_TOKEN: ${BOT_TOKEN:?.env da BOT_TOKEN yo'q}
+      BOT_ADMIN_CHAT_IDS: ${BOT_ADMIN_CHAT_IDS:?.env da BOT_ADMIN_CHAT_IDS yo'q}
+      CORS_ORIGINS: https://${DOMAIN:?.env da DOMAIN yo'q}
+    # Yuklangan suratlar va mijoz fayllari. `docker compose down -v` ularni ham o'chiradi.
+    volumes:
+      - media:/data
+    stop_grace_period: 35s
+    mem_limit: 640m
+    cpu_shares: 256
+    logging: *logging
+
+  web:
+    build: ./xxc-front
+    image: xxc-web:current
+    pull_policy: never
+    restart: unless-stopped
+    networks:
+      default:
+      edge:
+        aliases: [xxc-web]
+    mem_limit: 64m
+    cpu_shares: 256
+    logging: *logging
+
+networks:
+  edge:
+    # qalam-ai stekining docker-compose.yml fayli yaratadi
+    name: edge
+    external: true
+
+volumes:
+  pgdata:
+  media:

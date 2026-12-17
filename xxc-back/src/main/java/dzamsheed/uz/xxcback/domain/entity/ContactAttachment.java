@@ -22,9 +22,7 @@ public class ContactAttachment {
     @JoinColumn(name = "contact_id", nullable = false)
     private Contact contact;
 
+    /** MediaStorage kaliti, internet manzili emas. */
     @Column(nullable = false, columnDefinition = "TEXT")
     private String url;
-
-    @Column(name = "cloudinary_id")
-    private String cloudinaryId;
 }

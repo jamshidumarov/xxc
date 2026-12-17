@@ -15,7 +15,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Certificate {
+public class Certificate implements CatalogEntry {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -47,9 +47,6 @@ public class Certificate {
     @Column(name = "image_url", columnDefinition = "TEXT")
     private String imageUrl;
 
-    @Column(name = "cloudinary_id")
-    private String cloudinaryId;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     @Builder.Default
@@ -66,4 +63,7 @@ public class Certificate {
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
+
+    @Override
+    public String title() { return titleUz; }
 }

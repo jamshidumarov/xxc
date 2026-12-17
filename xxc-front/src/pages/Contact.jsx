@@ -1,198 +1,215 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { motion } from 'framer-motion'
 import { contactApi } from '../lib/api'
-import SectionTitle from '../components/ui/SectionTitle'
-import { useLang } from '../i18n/index.jsx'
+import { INSTAGRAM, PHONE, TELEGRAM, telegramLink } from '../config/site'
+import { useLang } from '../i18n/useLang'
 import Icon from '../components/ui/Icon'
+import PageHeader from '../components/ui/PageHeader'
 
-const inputStyle = {
-  width: '100%', padding: '10px 14px', borderRadius: '10px',
-  border: '1px solid #D5DFDB', background: '#FFFFFF', color: '#1B2A2F',
-  fontSize: '14px', outline: 'none', transition: 'border-color 0.2s',
-}
+// Serverdagi CSP eval'ni taqiqlaydi (Caddyfile), zod uni sinab ko'rmasin
+z.config({ jitless: true })
 
-function Field({ label, error, children, required }) {
+// Backend cheklovlari bilan bir xil (app.contact.max-files, multipart.max-file-size)
+const MAX_FILES = 5
+const MAX_FILE_SIZE = 10 * 1024 * 1024
+const TYPES = ['ORDER', 'PURCHASE', 'PARTNERSHIP', 'OTHER']
+
+const buildSchema = (v) => z.object({
+  name: z.string().trim().min(2, v.name).max(200, v.name),
+  phone: z.string().trim().regex(/^\+?[\d\s\-()]{9,20}$/, v.phone),
+  email: z.string().email(v.email).optional().or(z.literal('')),
+  type: z.enum(TYPES),
+  message: z.string().max(5000, v.message).optional(),
+  website: z.string().optional(), // honeypot
+})
+
+function Field({ id, label, hint, error, children }) {
   return (
     <div>
-      <label className="block text-sm font-medium mb-1.5" style={{ color: '#1B2A2F' }}>
-        {label}{required && <span style={{ color: '#B4552F' }}> *</span>}
+      <label htmlFor={id} className="mb-1.5 block font-medium">
+        {label}{hint && <span className="font-normal text-ink-3"> ({hint})</span>}
       </label>
       {children}
-      {error && <p className="mt-1 text-xs" style={{ color: '#C0392B' }}>{error}</p>}
+      {error && <p id={`${id}-error`} className="mt-1.5 text-danger">{error}</p>}
     </div>
+  )
+}
+
+function FilePreview({ file, onRemove }) {
+  const { t } = useLang()
+  const isImage = file.type.startsWith('image/')
+  const url = useMemo(() => (isImage ? URL.createObjectURL(file) : null), [file, isImage])
+
+  return (
+    <li className="relative size-24 border border-line bg-white">
+      {url
+        ? <img src={url} alt={file.name} onLoad={() => URL.revokeObjectURL(url)} className="h-full w-full object-cover" />
+        : <span className="flex h-full flex-col items-center justify-center gap-1 p-2 text-center text-xs break-all text-ink-2">
+            <Icon name="certificate" size={24} /> {file.name.length > 22 ? `${file.name.slice(0, 19)}…` : file.name}
+          </span>}
+      <button type="button" onClick={onRemove} aria-label={t.contact.attachRemove(file.name)}
+        className="absolute top-0 right-0 flex size-8 items-center justify-center bg-lojuvard text-white hover:bg-terrakota-deep">
+        <Icon name="close" size={16} strokeWidth={2.25} />
+      </button>
+    </li>
   )
 }
 
 export default function Contact() {
   const { t } = useLang()
+  const c = t.contact
+  // Mahsulot yoki ish oynasidan kelinganda: { about: nomi, type: 'ORDER' | 'PURCHASE' }
+  const { state } = useLocation()
   const [files, setFiles] = useState([])
-  const [success, setSuccess] = useState(false)
-  const [error, setError] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-
-  const schema = z.object({
-    name: z.string().min(2, t.contact.validation.name),
-    phone: z.string().min(9, t.contact.validation.phone).regex(/^\+?[\d\s\-()]{9,20}$/, t.contact.validation.phone),
-    email: z.string().email(t.contact.validation.email).optional().or(z.literal('')),
-    type: z.enum(['PURCHASE', 'ORDER', 'PARTNERSHIP', 'OTHER']),
-    message: z.string().optional(),
-  })
+  const [fileNotice, setFileNotice] = useState(null)
+  const [status, setStatus] = useState('idle') // idle | sending | sent | error | rate
+  const successRef = useRef(null)
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: { type: 'ORDER' },
+    resolver: zodResolver(buildSchema(c.validation)),
+    defaultValues: {
+      name: '', phone: '+998 ', email: '', website: '',
+      type: TYPES.includes(state?.type) ? state.type : 'ORDER',
+      message: state?.about ? c.about(state.about) : '',
+    },
   })
 
+  useEffect(() => { if (status === 'sent') successRef.current?.focus() }, [status])
+
+  const addFiles = (e) => {
+    const picked = Array.from(e.target.files)
+    e.target.value = ''
+    const tooBig = picked.filter((f) => f.size > MAX_FILE_SIZE)
+    const next = [...files, ...picked.filter((f) => f.size <= MAX_FILE_SIZE)]
+    setFiles(next.slice(0, MAX_FILES))
+    setFileNotice(tooBig.length ? c.attachTooBig(tooBig.map((f) => f.name).join(', '))
+      : next.length > MAX_FILES ? c.attachTooMany : null)
+  }
+
   const onSubmit = async (data) => {
-    setSubmitting(true)
-    setError(null)
+    setStatus('sending')
     try {
       const formData = new FormData()
       formData.append('data', new Blob([JSON.stringify(data)], { type: 'application/json' }))
-      files.forEach(f => formData.append('files', f))
+      files.forEach((f) => formData.append('files', f))
       await contactApi.submit(formData)
-      setSuccess(true)
-      reset()
       setFiles([])
-    } catch {
-      setError(t.contact.error)
-    } finally {
-      setSubmitting(false)
+      setFileNotice(null)
+      reset({ name: '', phone: '+998 ', email: '', website: '', type: 'ORDER', message: '' })
+      setStatus('sent')
+    } catch (err) {
+      setStatus(err.response?.status === 429 ? 'rate' : 'error')
     }
   }
 
+  const fieldProps = (name) => ({
+    id: name, ...register(name), className: 'field',
+    'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? `${name}-error` : undefined,
+  })
+
+  const channels = [
+    [c.telegram, TELEGRAM], ...(PHONE ? [[c.phoneLabel, PHONE]] : []), [c.instagram, INSTAGRAM],
+  ]
+
   return (
-    <main className="pt-20">
-      <section className="py-16 px-4" style={{ background: '#E9EFEC' }}>
-        <div className="max-w-7xl mx-auto">
-          <SectionTitle as="h1" subtitle={t.contact.subtitle} title={t.contact.title} description={t.contact.desc} />
-        </div>
-      </section>
+    <>
+      <PageHeader title={c.title} description={c.desc} />
 
-      <section className="py-16 px-4" style={{ background: '#F6F8F5' }}>
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-12">
-            {/* Form */}
-            <div className="lg:col-span-3">
-              {success ? (
-                <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-                  className="rounded-2xl p-10 text-center"
-                  style={{ background: '#FFFFFF', border: '1px solid #D5DFDB' }}>
-                  <Icon name="checkCircle" size={56} strokeWidth={1.5} className="mx-auto mb-4" style={{ color: '#4F7D5C' }} />
-                  <h3 className="text-2xl font-bold mb-2" style={{ fontFamily: "'Playfair Display', serif", color: '#1B2A2F' }}>
-                    {t.contact.successTitle}
-                  </h3>
-                  <p className="text-sm mb-6" style={{ color: '#3E5A60' }}>{t.contact.successDesc}</p>
-                  <button onClick={() => setSuccess(false)} className="px-6 py-2 rounded-xl text-sm font-medium text-white" style={{ background: '#2F6F73' }}>
-                    {t.contact.newRequest}
-                  </button>
-                </motion.div>
-              ) : (
-                <form onSubmit={handleSubmit(onSubmit)} className="rounded-2xl p-8 space-y-5"
-                  style={{ background: '#FFFFFF', border: '1px solid #D5DFDB' }}>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <Field label={t.contact.name} error={errors.name?.message} required>
-                      <input {...register('name')} placeholder={t.contact.namePlaceholder} style={inputStyle}
-                        onFocus={e => (e.target.style.borderColor = '#2F6F73')}
-                        onBlur={e => (e.target.style.borderColor = '#D5DFDB')} />
-                    </Field>
-                    <Field label={t.contact.phone} error={errors.phone?.message} required>
-                      <input {...register('phone')} placeholder="+998 90 123 45 67" type="tel" style={inputStyle}
-                        onFocus={e => (e.target.style.borderColor = '#2F6F73')}
-                        onBlur={e => (e.target.style.borderColor = '#D5DFDB')} />
-                    </Field>
-                  </div>
-
-                  <Field label={t.contact.email} error={errors.email?.message}>
-                    <input {...register('email')} placeholder="email@example.com" type="email" style={inputStyle}
-                      onFocus={e => (e.target.style.borderColor = '#2F6F73')}
-                      onBlur={e => (e.target.style.borderColor = '#D5DFDB')} />
-                  </Field>
-
-                  <Field label={t.contact.type} error={errors.type?.message} required>
-                    <select {...register('type')} style={{ ...inputStyle, cursor: 'pointer' }}
-                      onFocus={e => (e.target.style.borderColor = '#2F6F73')}
-                      onBlur={e => (e.target.style.borderColor = '#D5DFDB')}>
-                      {Object.entries(t.contact.types).map(([val, label]) => (
-                        <option key={val} value={val}>{label}</option>
-                      ))}
-                    </select>
-                  </Field>
-
-                  <Field label={t.contact.message} error={errors.message?.message}>
-                    <textarea {...register('message')} rows={5}
-                      style={{ ...inputStyle, resize: 'vertical', minHeight: '120px' }}
-                      onFocus={e => (e.target.style.borderColor = '#2F6F73')}
-                      onBlur={e => (e.target.style.borderColor = '#D5DFDB')} />
-                  </Field>
-
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5" style={{ color: '#1B2A2F' }}>
-                      {t.contact.attach} <span style={{ color: '#566E73' }}>{t.contact.attachHint}</span>
-                    </label>
-                    <label className="flex items-center justify-center gap-3 p-5 rounded-xl cursor-pointer transition-colors"
-                      style={{ border: '2px dashed #D5DFDB', background: '#F6F8F5', color: '#566E73' }}>
-                      <Icon name="paperclip" size={22} />
-                      <span className="text-sm">
-                        {files.length > 0 ? t.contact.attachSelected(files.length) : t.contact.attachBtn}
-                      </span>
-                      <input type="file" multiple accept="image/*" className="hidden"
-                        onChange={e => setFiles(Array.from(e.target.files).slice(0, 5))} />
-                    </label>
-                  </div>
-
-                  {error && (
-                    <p className="text-sm p-3 rounded-lg" style={{ background: '#FEE2E2', color: '#C0392B' }}>{error}</p>
-                  )}
-
-                  <button type="submit" disabled={submitting}
-                    className="w-full py-3.5 rounded-xl text-white font-semibold text-base transition-all hover:-translate-y-0.5 disabled:opacity-60"
-                    style={{ background: '#2F6F73' }}>
-                    {submitting ? t.contact.sending : t.contact.submit}
-                  </button>
-                </form>
-              )}
-            </div>
-
-            {/* Contact info */}
-            <div className="lg:col-span-2 space-y-6">
-              <div className="rounded-2xl p-7" style={{ background: '#FFFFFF', border: '1px solid #D5DFDB' }}>
-                <h3 className="text-xl font-bold mb-5" style={{ fontFamily: "'Playfair Display', serif", color: '#1B2A2F' }}>
-                  {t.contact.infoTitle}
-                </h3>
-                <ul className="space-y-4">
-                  {t.contact.contactItems.map(c => (
-                    <li key={c.label} className="flex items-start gap-3">
-                      <span className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: '#E9EFEC', color: '#2F6F73' }}>
-                        <Icon name={c.icon} size={18} />
-                      </span>
-                      <div>
-                        <div className="text-xs font-medium uppercase tracking-wider" style={{ color: '#566E73' }}>{c.label}</div>
-                        {c.href ? (
-                          <a href={c.href} target={c.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="text-sm font-medium hover:underline" style={{ color: '#2F6F73' }}>{c.value}</a>
-                        ) : (
-                          <div className="text-sm font-medium" style={{ color: '#1B2A2F' }}>{c.value}</div>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #D5DFDB', height: '220px', background: '#E9EFEC' }}>
-                <div className="w-full h-full flex flex-col items-center justify-center gap-2" style={{ color: '#566E73' }}>
-                  <Icon name="mapPin" size={40} strokeWidth={1.5} />
-                  <p className="text-sm">{t.contact.location}</p>
-                  <p className="text-xs" style={{ color: '#2F6F73' }}>{t.contact.locationSoon}</p>
-                </div>
-              </div>
-            </div>
+      <section className="wrap grid items-start gap-x-16 gap-y-12 pb-20 md:pb-28 lg:grid-cols-[1.6fr_1fr]">
+        {status === 'sent' ? (
+          <div ref={successRef} tabIndex={-1} className="border border-line bg-white p-8 outline-none md:p-12">
+            <Icon name="checkCircle" size={48} className="text-ok" />
+            <h2 className="mt-4 font-heading text-4xl text-lojuvard">{c.successTitle}</h2>
+            <p className="mt-2 text-lg text-ink-2">{c.successDesc}</p>
+            <button type="button" onClick={() => setStatus('idle')} className="btn btn-outline mt-8">{c.newRequest}</button>
           </div>
-        </div>
+        ) : (
+          <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-6">
+            <fieldset>
+              <legend className="mb-2 font-medium">{c.type}</legend>
+              <div className="grid grid-cols-2 gap-1 md:grid-cols-4">
+                {TYPES.map((type) => (
+                  <label key={type} className="flex min-h-14 cursor-pointer items-center justify-center border-[1.5px] border-[#B9C1D1] bg-white px-3 py-2 text-center leading-tight font-medium transition-colors hover:border-lojuvard has-checked:border-lojuvard has-checked:bg-lojuvard has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-feruza-deep">
+                    <input type="radio" value={type} {...register('type')} className="sr-only" />
+                    {c.types[type]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="grid gap-6 sm:grid-cols-2">
+              <Field id="name" label={c.name} error={errors.name?.message}>
+                <input {...fieldProps('name')} autoComplete="name" placeholder={c.namePlaceholder} />
+              </Field>
+              <Field id="phone" label={c.phone} error={errors.phone?.message}>
+                <input {...fieldProps('phone')} type="tel" inputMode="tel" autoComplete="tel" placeholder="+998 90 123 45 67" />
+              </Field>
+            </div>
+
+            <Field id="message" label={c.message} error={errors.message?.message}>
+              <textarea {...fieldProps('message')} rows={5} placeholder={c.messagePlaceholder} />
+            </Field>
+
+            <Field id="email" label={c.email} hint={c.optional} error={errors.email?.message}>
+              <input {...fieldProps('email')} type="email" autoComplete="email" />
+            </Field>
+
+            <div>
+              <p className="font-medium">{c.attach} <span className="font-normal text-ink-3">({c.optional})</span></p>
+              <p className="text-ink-3">{c.attachHint}</p>
+              <ul className="mt-3 flex flex-wrap gap-1">
+                {files.map((file) => (
+                  <FilePreview key={`${file.name}-${file.size}-${file.lastModified}`} file={file}
+                    onRemove={() => { setFiles((prev) => prev.filter((f) => f !== file)); setFileNotice(null) }} />
+                ))}
+                {files.length < MAX_FILES && (
+                  <li>
+                    <label className="flex size-24 cursor-pointer flex-col items-center justify-center gap-1 border-[1.5px] border-dashed border-ink-3 p-1 text-center text-sm leading-tight font-medium text-lojuvard transition-colors hover:border-lojuvard hover:bg-sir-2 has-focus-visible:outline-2 has-focus-visible:outline-feruza-deep">
+                      <Icon name="camera" size={24} /> {c.attachBtn}
+                      <input type="file" multiple accept="image/*,application/pdf" onChange={addFiles} className="sr-only" />
+                    </label>
+                  </li>
+                )}
+              </ul>
+              {fileNotice && <p role="alert" className="mt-2 text-danger">{fileNotice}</p>}
+            </div>
+
+            {/* Honeypot: odamlar ko'rmaydi, spam-botlar to'ldiradi */}
+            <input type="text" {...register('website')} tabIndex={-1} autoComplete="off" aria-hidden="true"
+              className="absolute -left-[10000px] size-px opacity-0" />
+
+            {(status === 'error' || status === 'rate') && (
+              <p role="alert" className="border-l-4 border-danger bg-danger/8 px-4 py-3">{status === 'rate' ? c.errorRate : c.error}</p>
+            )}
+
+            <button type="submit" disabled={status === 'sending'} className="btn btn-primary sm:justify-self-start sm:px-12">
+              {status === 'sending' ? c.sending : c.submit}
+            </button>
+          </form>
+        )}
+
+        <aside className="bg-lojuvard p-7 text-white md:p-9">
+          <h2 className="font-heading text-3xl">{c.directTitle}</h2>
+          <a href={telegramLink()} target="_blank" rel="noreferrer" className="btn btn-on-dark mt-6 w-full">
+            <Icon name="telegram" size={20} /> {t.common.telegram}
+          </a>
+          <dl className="mt-8 grid gap-5">
+            {channels.map(([label, { label: value, href }]) => (
+              <div key={label}>
+                <dt className="text-feruza-light">{label}</dt>
+                <dd className="text-lg">
+                  <a href={href} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} className="hover:underline">{value}</a>
+                </dd>
+              </div>
+            ))}
+            <div><dt className="text-feruza-light">{c.hoursLabel}</dt><dd className="text-lg">{c.hours}</dd></div>
+            <div><dt className="text-feruza-light">{c.addressLabel}</dt><dd className="text-lg">{c.address}</dd></div>
+          </dl>
+        </aside>
       </section>
-    </main>
+    </>
   )
 }

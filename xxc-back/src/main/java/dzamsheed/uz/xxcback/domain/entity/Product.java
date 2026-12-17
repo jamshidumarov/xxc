@@ -19,7 +19,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Product {
+public class Product implements CatalogEntry {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -87,4 +87,7 @@ public class Product {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @Override
+    public String title() { return nameUz; }
 }

@@ -32,3 +32,25 @@ target/
 
 ### VS Code ###
 .vscode/
+
+### Secrets ###
+.env
+.env.local
+**/.env
+**/.env.local
+
+### Node ###
+**/node_modules/
+**/dist/
+
+### OS / IDE ###
+.DS_Store
+**/.DS_Store
+.idea/
+
+### Deploy ###
+/deploy/backups/
+/deploy/releases.log
+
+### Yuklangan fayllar (lokal) ###
+/xxc-back/media/

@@ -1,0 +1,76 @@
+# Sayt konteyneri. HTTPS va domen qalam-ai stekidagi Caddy'da, u trafikni shu yerga (xxc-web:8000) uzatadi.
+# Saytga kerak bo'lmagan API manzillari tashqariga ochilmaydi.
+{
+	auto_https off
+	admin off
+	servers {
+		# Mijozning haqiqiy IP'si tashqi Caddy qo'ygan X-Forwarded-For'dan olinadi (murojaatlar limiti uchun)
+		trusted_proxies static private_ranges
+	}
+}
+
+:8000 {
+	root * /srv
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	}
+
+	handle /api/* {
+		# route: ichidagilar yozilgan tartibda bajariladi
+		header Cache-Control no-store
+		route {
+			@read {
+				method GET HEAD
+				path /api/v1/products /api/v1/products/* /api/v1/portfolio /api/v1/portfolio/* /api/v1/certificates
+			}
+			reverse_proxy @read backend:8080
+
+			@contact {
+				method POST
+				path /api/v1/contacts
+			}
+			# Backend chegarasi bilan bir xil: 5 ta fayl, 10 MB dan
+			request_body @contact {
+				max_size 55MiB
+			}
+			reverse_proxy @contact backend:8080
+
+			# Boshqaruv Telegram bot orqali, boshqa API yo'q
+			respond 404
+		}
+	}
+
+	# Bot orqali yuklangan suratlar: backend volume'dan beradi, kesh sarlavhasini ham o'zi qo'yadi
+	handle /media/* {
+		reverse_proxy backend:8080
+	}
+
+	# Fayl nomida hash bor: mazmuni o'zgarsa nomi ham o'zgaradi
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle /resources/* {
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+
+	# React Router sahifalari
+	handle {
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle_errors {
+		header Cache-Control no-store
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+}

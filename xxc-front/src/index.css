@@ -1,40 +1,52 @@
 @import "tailwindcss";
 
+/*
+  Dizayn tizimi: "koshin".
+  Ranglar ustalarning o'z ishlaridan olingan: lojuvard va feruza sir, oq sir, terrakota.
+  Kartochkalar — yotqizilgan koshin: to'g'ri burchak, orasida ingichka chok (gap).
+  Yagona egri shakl — ravoq (bosh sahifadagi arka).
+*/
 @theme {
-  --color-primary: #2F6F73;
-  --color-primary-light: #8FC1B5;
-  --color-primary-dark: #1F4E5A;
-  --color-bg: #F6F8F5;
-  --color-bg-secondary: #E9EFEC;
-  --color-surface: #FFFFFF;
-  --color-text: #1B2A2F;
-  --color-text-secondary: #3E5A60;
-  --color-text-muted: #566E73;
-  --color-accent: #B4552F;
-  --color-accent-green: #4F7D5C;
-  --color-border: #D5DFDB;
+  --color-lojuvard: #17256B;
+  --color-lojuvard-deep: #0F1A4F;
+  --color-feruza: #1C93A8;
+  --color-feruza-deep: #11697A;
+  --color-feruza-light: #8FD3DE;
+  --color-terrakota: #C4572B;
+  --color-terrakota-deep: #AE4820;
+  --color-sir: #FBFBF8;
+  --color-sir-2: #EEF2F5;
+  --color-ink: #141A38;
+  --color-ink-2: #454C6B;
+  --color-ink-3: #656C88;
+  --color-line: #D6DCE6;
+  --color-ok: #2C7350;
+  --color-danger: #B3261E;
 
-  --font-heading: 'Playfair Display', Georgia, serif;
-  --font-body: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Forum', Georgia, serif;
+  --font-body: 'Onest', system-ui, sans-serif;
+
+  --text-display: clamp(2.75rem, 1.3rem + 5.4vw, 5.75rem);
+  --text-display--line-height: 0.98;
+  --text-title: clamp(2.25rem, 1.5rem + 2.8vw, 3.75rem);
+  --text-title--line-height: 1.04;
 }
 
-/* Kept in the base layer so Tailwind utilities (e.g. text-white) can override them */
 @layer base {
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-
   html {
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+  }
+
+  /* Dialog ochiq paytda orqa fon aylanmasin */
+  html:has(dialog[open]) {
+    overflow: hidden;
   }
 
   body {
-    margin: 0;
-    font-family: 'Inter', system-ui, sans-serif;
-    background-color: #F6F8F5;
-    color: #1B2A2F;
+    font-family: var(--font-body);
+    background-color: var(--color-sir);
+    color: var(--color-ink);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -46,9 +58,179 @@
     flex-direction: column;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Playfair Display', Georgia, serif;
-    line-height: 1.2;
-    color: #1B2A2F;
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-feruza-deep);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-lojuvard);
+    color: #fff;
+  }
+}
+
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 3.5rem);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 3rem;
+    padding: 0.625rem clamp(1.1rem, 4.5vw - 0.15rem, 1.5rem);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.25;
+    border: 1.5px solid transparent;
+    transition: background-color 0.18s, border-color 0.18s, color 0.18s;
+  }
+
+  .btn:disabled {
+    opacity: 0.6;
+  }
+
+  .btn-primary {
+    background: var(--color-terrakota-deep);
+    color: #fff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #933B18;
+  }
+
+  .btn-outline {
+    border-color: var(--color-lojuvard);
+    color: var(--color-lojuvard);
+  }
+
+  .btn-outline:hover {
+    background: var(--color-lojuvard);
+    color: #fff;
+  }
+
+  .btn-on-dark {
+    border-color: rgb(255 255 255 / 0.45);
+    color: #fff;
+  }
+
+  .btn-on-dark:hover {
+    background: #fff;
+    color: var(--color-lojuvard);
+  }
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    color: var(--color-lojuvard);
+    text-decoration: underline;
+    text-decoration-color: var(--color-feruza);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+
+  .link:hover {
+    text-decoration-color: var(--color-terrakota);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 0.9rem;
+    background: #fff;
+    color: var(--color-ink);
+    border: 1.5px solid #B9C1D1;
+    font-size: 1rem;
+    transition: border-color 0.18s;
+  }
+
+  select.field {
+    appearance: none;
+    padding-right: 2.6rem;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2317256B' stroke-width='2'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 0.9rem center;
+  }
+
+  .field::placeholder {
+    color: #7A819B;
+  }
+
+  .field:focus {
+    outline: 2px solid var(--color-feruza);
+    outline-offset: 0;
+    border-color: var(--color-feruza-deep);
+  }
+
+  .field[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+
+  /* Devor etagidagi haqiqiy koshin qatori (tile-geometric surati takrorlanadi) */
+  .izora {
+    height: 84px;
+    background-image: url('/resources/webp/tile-geometric-480.webp');
+    background-size: 200px auto;
+    background-position: 50% -44px;
+    background-repeat: repeat-x;
+    border-block: 4px solid var(--color-feruza);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sheet {
+    animation: sheet-in 0.24s ease-out;
+  }
+
+  .sheet::backdrop {
+    background: rgb(15 26 79 / 0.72);
+    animation: fade-in 0.2s ease-out;
+  }
+}
+
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -1,15 +1,16 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
-import { AnimatePresence } from 'framer-motion'
 import Navbar from './components/layout/Navbar'
 import Footer from './components/layout/Footer'
 import Home from './pages/Home'
-import Portfolio from './pages/Portfolio'
-import Products from './pages/Products'
-import Certificates from './pages/Certificates'
-import About from './pages/About'
-import Contact from './pages/Contact'
-import { useLang } from './i18n/index.jsx'
+import { useLang } from './i18n/useLang'
+
+const Portfolio = lazy(() => import('./pages/Portfolio'))
+const Products = lazy(() => import('./pages/Products'))
+const Certificates = lazy(() => import('./pages/Certificates'))
+const About = lazy(() => import('./pages/About'))
+const Contact = lazy(() => import('./pages/Contact'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 
 const PAGE_TITLE_KEYS = {
   '/portfolio': 'portfolio',
@@ -20,31 +21,33 @@ const PAGE_TITLE_KEYS = {
 }
 
 export default function App() {
-  const location = useLocation()
+  const { pathname } = useLocation()
   const { t } = useLang()
 
   useEffect(() => {
-    const key = PAGE_TITLE_KEYS[location.pathname]
-    document.title = key
-      ? `${t.nav[key]} — X&X Ceramics`
-      : `X&X Ceramics — ${t.meta.tagline}`
-  }, [location.pathname, t])
+    const key = PAGE_TITLE_KEYS[pathname]
+    document.title = key ? `${t.nav[key]} — X&X Ceramics` : `X&X Ceramics — ${t.meta.tagline}`
+  }, [pathname, t])
 
-  useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
+  // CSS'dagi smooth scroll sahifa almashganda ishlamasin
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }) }, [pathname])
 
   return (
     <>
       <Navbar />
-      <AnimatePresence mode="wait">
-        <Routes location={location} key={location.pathname}>
-          <Route path="/" element={<Home />} />
-          <Route path="/portfolio" element={<Portfolio />} />
-          <Route path="/products" element={<Products />} />
-          <Route path="/certificates" element={<Certificates />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-        </Routes>
-      </AnimatePresence>
+      <main id="main" tabIndex={-1} className="flex-1 outline-none">
+        <Suspense fallback={<div className="min-h-svh" />}>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/portfolio" element={<Portfolio />} />
+            <Route path="/products" element={<Products />} />
+            <Route path="/certificates" element={<Certificates />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </main>
       <Footer />
     </>
   )

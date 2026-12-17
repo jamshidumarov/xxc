@@ -1,0 +1,289 @@
+{
+  "allah-tile-wip": {
+    "width": 960,
+    "height": 1280,
+    "widths": [
+      480,
+      960
+    ]
+  },
+  "allah-tile": {
+    "width": 1248,
+    "height": 1186,
+    "widths": [
+      480,
+      960,
+      1248
+    ]
+  },
+  "calligraphy-panel": {
+    "width": 957,
+    "height": 1280,
+    "widths": [
+      480,
+      957
+    ]
+  },
+  "ceiling-install": {
+    "width": 640,
+    "height": 1225,
+    "widths": [
+      480,
+      640
+    ]
+  },
+  "ceiling-medallion": {
+    "width": 640,
+    "height": 640,
+    "widths": [
+      480,
+      640
+    ]
+  },
+  "ceiling-tile-dome": {
+    "width": 737,
+    "height": 742,
+    "widths": [
+      480,
+      737
+    ]
+  },
+  "floor-medallion": {
+    "width": 1280,
+    "height": 1246,
+    "widths": [
+      480,
+      960,
+      1280
+    ]
+  },
+  "founders": {
+    "width": 1092,
+    "height": 817,
+    "widths": [
+      480,
+      960,
+      1092
+    ]
+  },
+  "master-portrait": {
+    "width": 330,
+    "height": 400,
+    "widths": [
+      330
+    ]
+  },
+  "mosque-arch": {
+    "width": 1280,
+    "height": 1110,
+    "widths": [
+      480,
+      960,
+      1280
+    ]
+  },
+  "mosque-corridor-1": {
+    "width": 1280,
+    "height": 960,
+    "widths": [
+      480,
+      960,
+      1280
+    ]
+  },
+  "mosque-corridor-2": {
+    "width": 405,
+    "height": 405,
+    "widths": [
+      405
+    ]
+  },
+  "mosque-exterior": {
+    "width": 1280,
+    "height": 573,
+    "widths": [
+      480,
+      960,
+      1280
+    ]
+  },
+  "mosque-interior-1": {
+    "width": 1280,
+    "height": 961,
+    "widths": [
+      480,
+      960,
+      1280
+    ]
+  },
+  "mosque-sculpture": {
+    "width": 1079,
+    "height": 1254,
+    "widths": [
+      480,
+      960,
+      1079
+    ]
+  },
+  "panel-geometric": {
+    "width": 456,
+    "height": 1050,
+    "widths": [
+      456
+    ]
+  },
+  "panel-islimi": {
+    "width": 482,
+    "height": 1159,
+    "widths": [
+      480,
+      482
+    ]
+  },
+  "peacock-1": {
+    "width": 960,
+    "height": 960,
+    "widths": [
+      480,
+      960
+    ]
+  },
+  "peacock-2": {
+    "width": 990,
+    "height": 1254,
+    "widths": [
+      480,
+      960,
+      990
+    ]
+  },
+  "penguin-flask": {
+    "width": 619,
+    "height": 1254,
+    "widths": [
+      480,
+      619
+    ]
+  },
+  "plate-animals": {
+    "width": 1143,
+    "height": 1140,
+    "widths": [
+      480,
+      960,
+      1143
+    ]
+  },
+  "plate-bird": {
+    "width": 1245,
+    "height": 1280,
+    "widths": [
+      480,
+      960,
+      1245
+    ]
+  },
+  "plate-building": {
+    "width": 1185,
+    "height": 1253,
+    "widths": [
+      480,
+      960,
+      1185
+    ]
+  },
+  "plate-mosque-blue": {
+    "width": 1247,
+    "height": 1280,
+    "widths": [
+      480,
+      960,
+      1247
+    ]
+  },
+  "plate-mosque-dome": {
+    "width": 1225,
+    "height": 1280,
+    "widths": [
+      480,
+      960,
+      1225
+    ]
+  },
+  "plate-ninth-century": {
+    "width": 1220,
+    "height": 1169,
+    "widths": [
+      480,
+      960,
+      1220
+    ]
+  },
+  "plate-tarixga-nazar": {
+    "width": 1210,
+    "height": 1180,
+    "widths": [
+      480,
+      960,
+      1210
+    ]
+  },
+  "sculpture-abstract": {
+    "width": 719,
+    "height": 1244,
+    "widths": [
+      480,
+      719
+    ]
+  },
+  "sculpture-majnun-1": {
+    "width": 523,
+    "height": 1335,
+    "widths": [
+      480,
+      523
+    ]
+  },
+  "sculpture-majnun-2": {
+    "width": 595,
+    "height": 1339,
+    "widths": [
+      480,
+      595
+    ]
+  },
+  "tea-set": {
+    "width": 1280,
+    "height": 958,
+    "widths": [
+      480,
+      960,
+      1280
+    ]
+  },
+  "tile-allah": {
+    "width": 1266,
+    "height": 1212,
+    "widths": [
+      480,
+      960,
+      1266
+    ]
+  },
+  "tile-floral": {
+    "width": 518,
+    "height": 1256,
+    "widths": [
+      480,
+      518
+    ]
+  },
+  "tile-geometric": {
+    "width": 720,
+    "height": 1236,
+    "widths": [
+      480,
+      720
+    ]
+  }
+}
