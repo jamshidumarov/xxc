@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { certificateApi, portfolioApi } from '../lib/api'
-import { telegramLink } from '../config/site'
+import { INSTAGRAM, PHONES, TELEGRAM, botLink } from '../config/site'
 import { useLang } from '../i18n/useLang'
 import HeroArch from '../components/HeroArch'
 import WorkCard from '../components/catalog/WorkCard'
@@ -114,10 +114,32 @@ export default function Home() {
           <h2 className="font-heading text-title text-lojuvard">{h.orderTitle}</h2>
           <div className="mt-8 flex flex-col items-start gap-3 max-sm:items-stretch">
             <Link to="/contact" className="btn btn-primary">{h.order}</Link>
-            <a href={telegramLink()} target="_blank" rel="noreferrer" className="btn btn-outline">
+            <a href={botLink()} target="_blank" rel="noreferrer" className="btn btn-outline">
               <Icon name="telegram" size={20} /> {t.common.telegram}
             </a>
           </div>
+          <dl className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
+            <div>
+              <dt className="font-semibold text-lojuvard">{h.call}</dt>
+              {PHONES.map(({ label, href }) => (
+                <dd key={href}>
+                  <a href={href} className="inline-flex items-center gap-2.5 py-1.5 text-lg hover:text-lojuvard hover:underline">
+                    <Icon name="phone" size={20} className="text-feruza-deep" /> {label}
+                  </a>
+                </dd>
+              ))}
+            </div>
+            <div>
+              <dt className="font-semibold text-lojuvard">{h.follow}</dt>
+              {[['telegram', TELEGRAM, t.contact.telegram], ['instagram', INSTAGRAM, t.contact.instagram]].map(([icon, { label, href }, name]) => (
+                <dd key={href}>
+                  <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2.5 py-1.5 text-lg hover:text-lojuvard hover:underline">
+                    <Icon name={icon} size={20} className="text-feruza-deep" /> <span><span className="sr-only">{name}: </span>{label}</span>
+                  </a>
+                </dd>
+              ))}
+            </div>
+          </dl>
         </div>
         <ol className="border-t border-line">
           {h.orderSteps.map((step, i) => (

@@ -28,7 +28,7 @@ export default {
     errorDesc: 'Проверьте интернет и попробуйте ещё раз.',
     retry: 'Повторить',
     showAll: 'Показать все',
-    telegram: 'Написать в Telegram',
+    telegram: 'Заявка через Telegram\u2011бот',
     filter: 'Фильтр по направлению',
   },
   categories: {
@@ -68,6 +68,8 @@ export default {
     masterAbout: 'О мастерах',
     foundersAlt: 'Хасанбой и Хусанбой на выставке среди изразцовых панно, ляганов и керамики',
     orderTitle: 'Как сделать заказ',
+    call: 'Позвоните нам',
+    follow: 'Следите за нашими работами',
     orderSteps: [
       { title: 'Вы пишете', text: 'Присылаете фото места, размеры и понравившуюся работу через форму или Telegram.' },
       { title: 'Согласуем', text: 'Вместе выбираем узор, цвет и материал, договариваемся о цене и сроке.' },
@@ -156,7 +158,6 @@ export default {
     optional: 'необязательно',
     message: 'Напишите, что нужно',
     messagePlaceholder: 'Например: розетка на потолок гостиной, диаметр 120 см',
-    about: (name) => `Здравствуйте! Пишу по поводу: ${name}. `,
     attach: 'Фото или PDF',
     attachHint: 'До 5 файлов, каждый не больше 10 МБ',
     attachBtn: 'Добавить файл',
@@ -171,11 +172,9 @@ export default {
     error: 'Сообщение не отправлено. Попробуйте ещё раз или напишите в Telegram.',
     errorRate: 'Слишком много сообщений подряд. Попробуйте через 10 минут или напишите в Telegram.',
     directTitle: 'Написать напрямую',
-    telegram: 'Telegram',
+    telegram: 'Telegram-канал',
     instagram: 'Instagram',
     phoneLabel: 'Телефон',
-    hoursLabel: 'Время работы',
-    hours: 'Понедельник–суббота, 09:00–18:00',
     addressLabel: 'Адрес',
     address: 'Наманган, Узбекистан',
     validation: {

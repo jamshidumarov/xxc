@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import logo from '../../assets/logo.webp'
-import { telegramLink } from '../../config/site'
+import { botLink } from '../../config/site'
 import { useLang } from '../../i18n/useLang'
 import Icon from '../ui/Icon'
 
@@ -101,7 +101,7 @@ export default function Navbar() {
             <div className="mt-auto flex flex-col gap-3 pt-8">
               <LangSwitch className="-ml-2 sm:hidden" />
               <Link to="/contact" onClick={() => setOpenOn(null)} className="btn btn-primary">{t.nav.contact}</Link>
-              <a href={telegramLink()} target="_blank" rel="noreferrer" className="btn btn-outline">
+              <a href={botLink()} target="_blank" rel="noreferrer" className="btn btn-outline">
                 <Icon name="telegram" size={20} /> {t.common.telegram}
               </a>
             </div>

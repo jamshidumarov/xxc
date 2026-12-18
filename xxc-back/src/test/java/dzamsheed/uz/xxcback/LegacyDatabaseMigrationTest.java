@@ -37,7 +37,7 @@ class LegacyDatabaseMigrationTest {
             // 2) Yangi versiya: Flyway + validate
             try (var current = app(url)) {
                 JdbcTemplate jdbc = new JdbcTemplate(current.getBean(DataSource.class));
-                assertThat(jdbc.queryForObject("SELECT max(version) FROM flyway_schema_history", String.class)).isEqualTo("3");
+                assertThat(jdbc.queryForObject("SELECT max(version) FROM flyway_schema_history", String.class)).isEqualTo("4");
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM product_images WHERE url LIKE 'http://localhost%'", Long.class)).isZero();
                 assertThat(jdbc.queryForObject("SELECT count(*) FROM contacts WHERE telegram_notified = false", Long.class)).isZero();
                 // V3: seed joyida tuzatiladi, admin ma'lumotlari saqlanadi, o'chirilgan mahsulotlar qaytmaydi

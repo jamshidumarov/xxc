@@ -100,6 +100,9 @@ public class MediaStorage {
         }
     }
 
+    /** Yuborilmay qolgan murojaatning fayli. */
+    public void deleteAttachment(String key) { deleteQuietly(attachment(key)); }
+
     public Path attachment(String key) {
         if (!PRIVATE_KEY.matcher(key).matches()) throw new IllegalArgumentException("Fayl topilmadi.");
         return privateDir.resolve(key);

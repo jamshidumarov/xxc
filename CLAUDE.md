@@ -35,6 +35,9 @@ tushirsangiz `DB_URL` ni boshqa bazaga qarating, aks holda yangi migratsiyalar o
 
 ### Admin bot (`xxc-back/.../bot`)
 
+- Bitta bot, ikki xil suhbat: `BOT_ADMIN_CHAT_IDS` dagilarga boshqaruv (`AdminBot`), boshqalarga murojaat
+  formasi (`CustomerBot`). Saytdagi "Telegram bot orqali" tugmalari `t.me/xxc_admin_bot?start=p_<id>` (mahsulot)
+  yoki `w_<id>` (ish) ga olib boradi, bot mavzuni o'zi yozadi.
 - Boshqaruv faqat bot orqali. REST'da faqat katalogni o'qish va `POST /contacts` bor; login, JWT, Spring Security yo'q.
 - Bot sayt bilan bitta jarayonda: Telegram xatosi API'ni to'xtatmasligi kerak (`BotConnector` fonda qayta ulanadi).
   `BOT_TOKEN` bo'sh bo'lsa bot yoqilmaydi. Testlarda token doim bo'sh qilib qo'yiladi.
@@ -72,7 +75,8 @@ To'liq tartib `DEPLOY.md` da, quvur `.github/workflows/ci-cd.yml` da.
 
 ## Frontend
 
-- Aloqa ma'lumotlari bitta joyda: `src/config/site.js`. `PHONE = null` bo'lsa telefon hech qayerda chiqmaydi.
+- Aloqa ma'lumotlari bitta joyda: `src/config/site.js` (`PHONES`, Telegram kanal, Instagram, `botLink()`).
+  Raqamlar botda ham bor (`CustomerBot.PHONES`): o'zgarsa ikkalasi ham yangilanadi. Ish vaqti saytda ko'rsatilmaydi.
 - Matnlar: `src/i18n/{uz,ru,en}.js`, uchala tilda kalitlar bir xil. O'zbekchada oddiy `'` yozing,
   `typography.js` uni `o‘`/`’` ga almashtiradi. Bazadagi matn uchun `field(obj, 'name')`.
 - O'lcham, og'irlik va material bazada bir tilda. Ularni `spec()` orqali chiqaring (`src/i18n/specs.js` lug'ati).

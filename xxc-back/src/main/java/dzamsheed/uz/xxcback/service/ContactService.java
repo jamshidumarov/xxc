@@ -2,6 +2,7 @@ package dzamsheed.uz.xxcback.service;
 
 import dzamsheed.uz.xxcback.domain.entity.Contact;
 import dzamsheed.uz.xxcback.domain.entity.ContactAttachment;
+import dzamsheed.uz.xxcback.domain.enums.ContactType;
 import dzamsheed.uz.xxcback.dto.request.ContactRequest;
 import dzamsheed.uz.xxcback.repository.ContactRepository;
 import lombok.RequiredArgsConstructor;
@@ -60,6 +61,15 @@ public class ContactService {
                     .build());
         }
 
+        contactRepository.save(contact);
+    }
+
+    /** Bot orqali kelgan murojaat. Rasmlar MediaStorage'ga allaqachon yozilgan (kalitlari). */
+    @Transactional
+    public void submitFromBot(String name, String phone, ContactType type, String message, long chatId, String username, List<String> files) {
+        Contact contact = Contact.builder().name(name).phone(phone).type(type).message(message.isBlank() ? null : message)
+                .telegramChatId(chatId).telegramUsername(username).build();
+        files.forEach(key -> contact.getAttachments().add(ContactAttachment.builder().contact(contact).url(key).build()));
         contactRepository.save(contact);
     }
 

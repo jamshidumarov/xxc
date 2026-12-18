@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { productApi } from '../lib/api'
-import { telegramLink } from '../config/site'
+import { botLink } from '../config/site'
 import { formatPrice } from '../lib/format'
 import { useCatalog } from '../hooks/useCatalog'
 import { useSelectedItem } from '../hooks/useSelectedItem'
@@ -83,7 +83,7 @@ export default function Products() {
           ]}
           actions={<>
             <Link to="/contact" state={{ about: name, type: inStock ? 'PURCHASE' : 'ORDER' }} className="btn btn-primary">{inStock ? p.buy : p.order}</Link>
-            <a href={telegramLink(t.contact.about(name))} target="_blank" rel="noreferrer" className="btn btn-outline">
+            <a href={botLink(`p_${selected.id}`)} target="_blank" rel="noreferrer" className="btn btn-outline">
               <Icon name="telegram" size={20} /> {t.common.telegram}
             </a>
           </>} />

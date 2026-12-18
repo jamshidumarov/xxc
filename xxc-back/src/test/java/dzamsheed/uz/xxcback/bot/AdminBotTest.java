@@ -197,13 +197,59 @@ class AdminBotTest extends PostgresTestSupport {
     }
 
     @Test
-    void strangersCannotDoAnything() {
+    void strangersCannotManageCatalog() {
         UUID id = products.findAll().getFirst().getId();
         press(99, "delok:p:" + id);
         assertThat(sent).isEmpty();
-        say(99, "/start");
-        assertThat(last()).contains("Ruxsat yo'q");
+        say(99, "📦 Mahsulotlar");
+        assertThat(last()).doesNotContain("Mahsulotlar:");
         assertThat(products.existsById(id)).isTrue();
+    }
+
+    /** Saytdagi mahsulotdan botga o'tgan mijoz: mavzu o'zi to'ladi, rasm bilan murojaat adminga yetadi. */
+    @Test
+    void customerLeavesRequestThroughBot() throws Exception {
+        contacts.deleteAll();
+        Product p = products.findAll().stream().filter(Product::getIsActive).findFirst().orElseThrow();
+        var user = org.telegram.telegrambots.meta.api.objects.User.builder().id(77L).firstName("Ali").isBot(false).userName("ali_n").build();
+        java.util.function.Consumer<Message> from = m -> { m.setFrom(user); update(m); };
+
+        Message start = message(77); start.setText("/start p_" + p.getId()); from.accept(start);
+        assertThat(sent.get(sent.size() - 2).getText()).contains(p.title());
+        assertThat(last()).isEqualTo("Ismingiz?");
+        Message name = message(77); name.setText("Ali"); from.accept(name);
+        Message bad = message(77); bad.setText("123"); from.accept(bad);
+        assertThat(last()).contains("to'liq yozing");
+        Message phone = message(77);
+        phone.setContact(org.telegram.telegrambots.meta.api.objects.Contact.builder().phoneNumber("998901234567").firstName("Ali").build());
+        from.accept(phone);
+        Message text = message(77); text.setText("Ikkita kerak, <b>tez</b>"); from.accept(text);
+        Message pic = message(77); pic.setPhoto(List.of(new PhotoSize("f", "u", 10, 10, 1, null))); from.accept(pic);
+        Message send = message(77); send.setText(CustomerBot.SEND); from.accept(send);
+        assertThat(last()).contains("Rahmat");
+
+        Contact c = contacts.findAll().getFirst();
+        assertThat(c.getPhone()).isEqualTo("+998901234567");
+        assertThat(c.getType()).isEqualTo(ContactType.PURCHASE);
+        assertThat(c.getMessage()).startsWith("Mavzu: " + p.title()).endsWith("Ikkita kerak, <b>tez</b>");
+        assertThat(c.getTelegramChatId()).isEqualTo(77L);
+
+        new ContactDesk(new BotProperties("t", java.util.Set.of(1L)), contacts, sender, media).notifyPending();
+        assertThat(last()).contains("tg://user?id=77").contains("@ali_n").contains("Fayllar: 1").contains("&lt;b&gt;tez");
+        verify(telegram, times(1)).execute(any(org.telegram.telegrambots.meta.api.methods.send.SendDocument.class));
+    }
+
+    @Test
+    void cancelledRequestLeavesNoFiles() throws Exception {
+        say(78, "/start");
+        say(78, "🛠 Buyurtma berish"); say(78, "Vali"); say(78, "+998 90 111 22 33");
+        Message pic = message(78); pic.setPhoto(List.of(new PhotoSize("f", "u", 10, 10, 1, null))); update(pic);
+        long before = contacts.count();
+        say(78, CustomerBot.CANCEL);
+        assertThat(contacts.count()).isEqualTo(before);
+        try (var files = java.nio.file.Files.list(media.attachment("contacts/00000000-0000-0000-0000-000000000000.jpeg").getParent())) {
+            assertThat(files.filter(f -> f.toString().endsWith(".jpeg"))).isEmpty();
+        }
     }
 
     @Test

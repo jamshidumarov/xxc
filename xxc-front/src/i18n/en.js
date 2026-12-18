@@ -28,7 +28,7 @@ export default {
     errorDesc: 'Check your connection and try again.',
     retry: 'Try again',
     showAll: 'Show all',
-    telegram: 'Message on Telegram',
+    telegram: 'Request via Telegram bot',
     filter: 'Filter by craft',
   },
   categories: {
@@ -68,6 +68,8 @@ export default {
     masterAbout: 'About the masters',
     foundersAlt: 'Khasanboy and Khusanboy at an exhibition, surrounded by tile panels, platters and pottery',
     orderTitle: 'How ordering works',
+    call: 'Call us',
+    follow: 'Follow our work',
     orderSteps: [
       { title: 'You write', text: 'Send a photo of the space, its size and a piece you like, by form or Telegram.' },
       { title: 'We agree', text: 'Together we settle the pattern, colour, material, price and timing.' },
@@ -156,7 +158,6 @@ export default {
     optional: 'optional',
     message: 'Tell us what you need',
     messagePlaceholder: 'For example: a living-room ceiling rosette, 120 cm across',
-    about: (name) => `Hello! I am writing about: ${name}. `,
     attach: 'Photo or PDF',
     attachHint: 'Up to 5 files, 10 MB each',
     attachBtn: 'Add a file',
@@ -171,11 +172,9 @@ export default {
     error: 'Your message wasn’t sent. Try again or write to us on Telegram.',
     errorRate: 'Too many messages in a row. Try again in 10 minutes or write to us on Telegram.',
     directTitle: 'Write to us directly',
-    telegram: 'Telegram',
+    telegram: 'Telegram channel',
     instagram: 'Instagram',
     phoneLabel: 'Phone',
-    hoursLabel: 'Hours',
-    hours: 'Monday–Saturday, 09:00–18:00',
     addressLabel: 'Address',
     address: 'Namangan, Uzbekistan',
     validation: {

@@ -46,6 +46,13 @@ public class Contact {
     @Builder.Default
     private ContactStatus status = ContactStatus.NEW;
 
+    /** Bot orqali kelgan bo'lsa: admin mijozga Telegram'da yoza oladi. */
+    @Column(name = "telegram_chat_id")
+    private Long telegramChatId;
+
+    @Column(name = "telegram_username", length = 64)
+    private String telegramUsername;
+
     @Column(name = "telegram_notified", nullable = false)
     @Builder.Default
     private Boolean telegramNotified = false;

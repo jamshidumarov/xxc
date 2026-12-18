@@ -97,6 +97,11 @@ public class ContactDesk {
     private boolean show(long chatId, Contact c, String header) {
         StringBuilder text = new StringBuilder(header).append("\n\n👤 ").append(esc(c.getName())).append("\n📞 ").append(esc(c.getPhone()));
         if (c.getEmail() != null) text.append("\n📧 ").append(esc(c.getEmail()));
+        if (c.getTelegramChatId() != null) {
+            text.append("\n✈️ <a href=\"tg://user?id=").append(c.getTelegramChatId()).append("\">Telegram'da yozish</a>");
+            if (c.getTelegramUsername() != null) text.append(" @").append(esc(c.getTelegramUsername()));
+            text.append(" (bot orqali)");
+        }
         text.append("\n📂 ").append(TYPES.get(c.getType())).append("\n🗓 ").append(DATE.format(c.getCreatedAt()));
         int files = c.getAttachments().size();
         if (files > 0) text.append("\n📎 Fayllar: ").append(files);

@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { portfolioApi } from '../lib/api'
-import { telegramLink } from '../config/site'
+import { botLink } from '../config/site'
 import { imageRatio, sortedImages } from '../lib/images'
 import { useCatalog } from '../hooks/useCatalog'
 import { useColumnCount } from '../hooks/useColumnCount'
@@ -75,7 +75,7 @@ export default function Portfolio() {
           facts={[[t.portfolio.category, t.categories[selected.category]], [t.portfolio.year, selected.year]]}
           actions={<>
             <Link to="/contact" state={{ about: title, type: 'ORDER' }} className="btn btn-primary">{t.portfolio.orderSimilar}</Link>
-            <a href={telegramLink(t.contact.about(title))} target="_blank" rel="noreferrer" className="btn btn-outline">
+            <a href={botLink(`w_${selected.id}`)} target="_blank" rel="noreferrer" className="btn btn-outline">
               <Icon name="telegram" size={20} /> {t.common.telegram}
             </a>
           </>} />

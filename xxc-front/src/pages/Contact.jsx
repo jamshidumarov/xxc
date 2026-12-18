@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { contactApi } from '../lib/api'
-import { INSTAGRAM, PHONE, TELEGRAM, telegramLink } from '../config/site'
+import { INSTAGRAM, PHONES, TELEGRAM, botLink } from '../config/site'
 import { useLang } from '../i18n/useLang'
 import Icon from '../components/ui/Icon'
 import PageHeader from '../components/ui/PageHeader'
@@ -110,9 +110,7 @@ export default function Contact() {
     'aria-invalid': Boolean(errors[name]), 'aria-describedby': errors[name] ? `${name}-error` : undefined,
   })
 
-  const channels = [
-    [c.telegram, TELEGRAM], ...(PHONE ? [[c.phoneLabel, PHONE]] : []), [c.instagram, INSTAGRAM],
-  ]
+  const channels = [[c.telegram, [TELEGRAM]], [c.instagram, [INSTAGRAM]]]
 
   return (
     <>
@@ -193,19 +191,22 @@ export default function Contact() {
 
         <aside className="bg-lojuvard p-7 text-white md:p-9">
           <h2 className="font-heading text-3xl">{c.directTitle}</h2>
-          <a href={telegramLink()} target="_blank" rel="noreferrer" className="btn btn-on-dark mt-6 w-full">
+          <a href={botLink()} target="_blank" rel="noreferrer" className="btn btn-on-dark mt-6 w-full">
             <Icon name="telegram" size={20} /> {t.common.telegram}
           </a>
           <dl className="mt-8 grid gap-5">
-            {channels.map(([label, { label: value, href }]) => (
+            <div>
+              <dt className="text-feruza-light">{c.phoneLabel}</dt>
+              {PHONES.map(({ label, href }) => (
+                <dd key={href} className="text-lg"><a href={href} className="hover:underline">{label}</a></dd>
+              ))}
+            </div>
+            {channels.map(([label, [{ label: value, href }]]) => (
               <div key={label}>
                 <dt className="text-feruza-light">{label}</dt>
-                <dd className="text-lg">
-                  <a href={href} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} className="hover:underline">{value}</a>
-                </dd>
+                <dd className="text-lg"><a href={href} target="_blank" rel="noreferrer" className="hover:underline">{value}</a></dd>
               </div>
             ))}
-            <div><dt className="text-feruza-light">{c.hoursLabel}</dt><dd className="text-lg">{c.hours}</dd></div>
             <div><dt className="text-feruza-light">{c.addressLabel}</dt><dd className="text-lg">{c.address}</dd></div>
           </dl>
         </aside>

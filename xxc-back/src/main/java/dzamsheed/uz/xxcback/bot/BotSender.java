@@ -5,7 +5,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendDocument;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.methods.GetFile;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
+import org.telegram.telegrambots.meta.api.objects.PhotoSize;
+import org.telegram.telegrambots.meta.api.objects.message.Message;
 import org.telegram.telegrambots.meta.api.objects.LinkPreviewOptions;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboard;
@@ -15,7 +18,9 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKe
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
+import java.io.InputStream;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Arrays;
 import java.util.List;
 
@@ -45,6 +50,22 @@ public class BotSender {
         } catch (Exception e) {
             log.error("Fayl yuborilmadi (chat {}): {}", chatId, e.getMessage());
             send(chatId, "⚠️ Fayl yuborilmadi: " + esc(caption));
+        }
+    }
+
+    /** Xabardagi rasm (oddiy yoki "fayl sifatida", 10 MB gacha). */
+    byte[] downloadImage(Message message) throws Exception {
+        String fileId;
+        if (message.hasPhoto()) {
+            fileId = message.getPhoto().stream().max(Comparator.comparingInt(PhotoSize::getWidth)).orElseThrow().getFileId();
+        } else {
+            var doc = message.getDocument();
+            if (doc == null || doc.getMimeType() == null || !doc.getMimeType().startsWith("image/")) throw new IllegalArgumentException("Faqat rasm yuboring.");
+            if (doc.getFileSize() != null && doc.getFileSize() > 10 * 1024 * 1024) throw new IllegalArgumentException("Rasm 10 MB dan oshmasin.");
+            fileId = doc.getFileId();
+        }
+        try (InputStream in = telegram.downloadFileAsStream(telegram.execute(new GetFile(fileId)))) {
+            return in.readAllBytes();
         }
     }
 

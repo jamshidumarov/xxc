@@ -13,8 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.longpolling.interfaces.LongPollingUpdateConsumer;
 import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
-import org.telegram.telegrambots.meta.api.methods.GetFile;
-import org.telegram.telegrambots.meta.api.objects.PhotoSize;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.api.objects.message.Message;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
@@ -22,14 +20,14 @@ import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKe
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardRow;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
-import java.io.InputStream;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static dzamsheed.uz.xxcback.bot.BotSender.*;
 
 /**
- * Saytning yagona boshqaruv paneli. Katalog bo'limlari (mahsulot, ish, yutuq) bir xil ishlaydi,
+ * Saytning yagona boshqaruv paneli (faqat BOT_ADMIN_CHAT_IDS). Boshqalar CustomerBot orqali murojaat qoldiradi.
+ * Katalog bo'limlari (mahsulot, ish, yutuq) bir xil ishlaydi,
  * farqi Section va Field ro'yxatlarida.
  *
  * Tugma ma'lumoti: "amal:parametr:parametr", Telegram chegarasi 64 bayt. Shuning uchun bitta tugmaga
@@ -54,6 +52,7 @@ public class AdminBot implements LongPollingUpdateConsumer {
     private final TelegramClient telegram;
     private final BotSender sender;
     private final ContactDesk contactDesk;
+    private final CustomerBot customers;
     private final CatalogAdminService catalog;
     private final ProductRepository products;
     private final PortfolioItemRepository works;
@@ -81,7 +80,7 @@ public class AdminBot implements LongPollingUpdateConsumer {
         long chatId = message != null ? message.getChatId() : callback.getMessage().getChatId();
 
         if (!properties.adminChatIds().contains(chatId)) {
-            if (message != null) sender.send(chatId, "⛔ Ruxsat yo'q.");
+            customers.process(message); // admin tugmasini bosgan begona chat (eski xabar) shunchaki e'tiborsiz
             return;
         }
         try {
@@ -303,19 +302,7 @@ public class AdminBot implements LongPollingUpdateConsumer {
             sender.send(chatId, "Rasm qo'shish uchun avval yozuvni ochib, «📸 Rasmlar» ni bosing.");
             return;
         }
-        String fileId;
-        if (message.hasPhoto()) {
-            fileId = message.getPhoto().stream().max(Comparator.comparingInt(PhotoSize::getWidth)).orElseThrow().getFileId();
-        } else { // "fayl sifatida" yuborilgan rasm: sifati yaxshiroq
-            var doc = message.getDocument();
-            if (doc.getMimeType() == null || !doc.getMimeType().startsWith("image/")) throw new IllegalArgumentException("Faqat rasm yuboring.");
-            if (doc.getFileSize() != null && doc.getFileSize() > 10 * 1024 * 1024) throw new IllegalArgumentException("Rasm 10 MB dan oshmasin.");
-            fileId = doc.getFileId();
-        }
-        byte[] bytes;
-        try (InputStream in = telegram.downloadFileAsStream(telegram.execute(new GetFile(fileId)))) {
-            bytes = in.readAllBytes();
-        }
+        byte[] bytes = sender.downloadImage(message);
         int count = catalog.addImage(step.section().type, step.id(), bytes, step.section().folder);
         sender.send(chatId, "✅ Rasm saqlandi" + (step.section() == Section.CERTIFICATE ? "." : ". Jami: " + count));
     }

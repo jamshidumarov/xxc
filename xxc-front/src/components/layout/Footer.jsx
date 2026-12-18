@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { INSTAGRAM, PHONE, TELEGRAM } from '../../config/site'
+import { INSTAGRAM, PHONES, TELEGRAM } from '../../config/site'
+import Icon from '../ui/Icon'
 import { useLang } from '../../i18n/useLang'
 
 export default function Footer() {
@@ -10,7 +11,7 @@ export default function Footer() {
     ['/certificates', nav.certificates], ['/contact', nav.contact],
   ]
   const channels = [
-    [contact.telegram, TELEGRAM], [contact.instagram, INSTAGRAM], ...(PHONE ? [[contact.phoneLabel, PHONE]] : []),
+    ...PHONES.map((p) => ['phone', p]), ['telegram', TELEGRAM], ['instagram', INSTAGRAM],
   ]
   const external = (href) => href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {}
 
@@ -32,13 +33,15 @@ export default function Footer() {
         <div>
           <h2 className="font-semibold text-feruza-light">{footer.contact}</h2>
           <ul className="mt-2">
-            {channels.map(([name, { label, href }]) => (
-              <li key={name}>
-                <a href={href} {...external(href)} className="inline-block py-1.5 hover:text-white hover:underline">{name}: {label}</a>
+            {channels.map(([icon, { label, href }]) => (
+              <li key={href}>
+                <a href={href} {...external(href)} className="inline-flex items-center gap-2.5 py-1.5 hover:text-white hover:underline">
+                  <Icon name={icon} size={18} className="text-feruza-light" />
+                  <span><span className="sr-only">{contact[icon === 'phone' ? 'phoneLabel' : icon]}: </span>{label}</span>
+                </a>
               </li>
             ))}
             <li className="py-1.5">{contact.address}</li>
-            <li className="py-1.5">{contact.hours}</li>
           </ul>
         </div>
       </div>

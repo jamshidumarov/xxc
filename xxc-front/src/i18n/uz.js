@@ -29,7 +29,7 @@ export default {
     errorDesc: "Internet aloqasini tekshirib, qayta urinib ko'ring.",
     retry: 'Qayta urinish',
     showAll: "Hammasini ko'rsatish",
-    telegram: "Telegram'da yozish",
+    telegram: 'Telegram bot orqali murojaat',
     filter: "Yo'nalish bo'yicha saralash",
   },
   categories: {
@@ -69,6 +69,8 @@ export default {
     masterAbout: 'Ustalar haqida',
     foundersAlt: "Xasanboy va Xusanboy ko'rgazmada: koshin pannolar, laganlar va sopol buyumlar orasida",
     orderTitle: 'Buyurtma qanday beriladi',
+    call: "Qo'ng'iroq qiling",
+    follow: 'Ishlarimizni kuzating',
     orderSteps: [
       { title: 'Yozasiz', text: "Joy surati, o'lchami va yoqqan ishni formada yoki Telegram'da yuborasiz." },
       { title: 'Kelishamiz', text: "Naqsh, rang, material, narx va muddatni birga belgilaymiz." },
@@ -157,7 +159,6 @@ export default {
     optional: 'ixtiyoriy',
     message: 'Nima kerakligini yozing',
     messagePlaceholder: "Masalan: mehmonxona shifti uchun rozetka, diametri 120 sm",
-    about: (name) => `Assalomu alaykum! Shu ish bo'yicha yozyapman: ${name}. `,
     attach: 'Rasm yoki PDF',
     attachHint: "5 tagacha fayl, har biri 10 MB dan oshmasin",
     attachBtn: "Fayl qo'shish",
@@ -172,11 +173,9 @@ export default {
     error: "Xabar yuborilmadi. Qayta urinib ko'ring yoki Telegram'da yozing.",
     errorRate: "Ketma-ket ko'p xabar yuborildi. 10 daqiqadan keyin qayta urinib ko'ring yoki Telegram'da yozing.",
     directTitle: "To'g'ridan-to'g'ri yozish",
-    telegram: 'Telegram',
+    telegram: 'Telegram kanal',
     instagram: 'Instagram',
     phoneLabel: 'Telefon',
-    hoursLabel: 'Ish vaqti',
-    hours: 'Dushanba–shanba, 09:00–18:00',
     addressLabel: 'Manzil',
     address: "Namangan, O'zbekiston",
     validation: {
